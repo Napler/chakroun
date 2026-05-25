@@ -1,0 +1,793 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Configurateur Industriel V5 - Impression Précise</title>
+    <style>
+        :root {
+            --primary: #2c3e50;
+            --accent: #d35400;
+            --bg: #f3f4f6;
+            --card: #ffffff;
+            --text: #1f2937;
+            --border: #e5e7eb;
+            --btn-add: #27ae60;
+            --btn-del: #c0392b;
+            --btn-print: #2980b9;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            margin: 0;
+            padding: 0;
+            display: flex;
+            justify-content: center;
+        }
+
+        .phone-wrapper {
+            width: 100%;
+            max-width: 500px;
+            background: var(--bg);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 0 20px rgba(0,0,0,0.1);
+        }
+
+        .app-header {
+            background-color: var(--primary);
+            color: white;
+            padding: 16px;
+            text-align: center;
+        }
+
+        .app-header h3 { margin: 0 0 10px 0; font-size: 1.2rem; }
+
+        .type-segmented-control {
+            display: flex;
+            background: rgba(0,0,0,0.2);
+            padding: 2px;
+            border-radius: 8px;
+            gap: 2px;
+        }
+
+        .segment-btn {
+            flex: 1;
+            background: transparent;
+            border: none;
+            color: rgba(255,255,255,0.7);
+            padding: 8px 4px;
+            font-weight: bold;
+            cursor: pointer;
+            border-radius: 6px;
+            font-size: 0.8rem;
+            transition: all 0.2s ease;
+            white-space: nowrap;
+        }
+
+        .segment-btn.active {
+            background: white;
+            color: var(--primary);
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .app-content { padding: 16px; flex: 1; }
+
+        .card {
+            background: var(--card);
+            border-radius: 12px;
+            padding: 16px;
+            margin-bottom: 16px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+            border: 1px solid var(--border);
+        }
+
+        .card-title {
+            font-size: 1rem;
+            font-weight: 600;
+            color: var(--primary);
+            margin-top: 0;
+            margin-bottom: 14px;
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 6px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .form-group { margin-bottom: 12px; }
+        
+        label {
+            display: block;
+            font-size: 0.85rem;
+            font-weight: 500;
+            margin-bottom: 6px;
+            color: #4b5563;
+        }
+
+        input[type="number"], input[type="text"], select, textarea {
+            width: 100%;
+            padding: 10px;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            box-sizing: border-box;
+            font-size: 0.95rem;
+        }
+
+        .dynamic-row {
+            display: flex; gap: 8px; align-items: center; background: #f9fafb;
+            padding: 10px; border-radius: 8px; margin-bottom: 8px; border: 1px dashed #cbd5e1;
+        }
+        .dynamic-row .inputs { display: flex; gap: 8px; flex: 1; }
+        .dynamic-row .inputs div { flex: 1; }
+
+        .range-box { display: flex; align-items: center; gap: 12px; }
+        input[type="range"] { flex: 1; accent-color: var(--accent); }
+        .range-val { min-width: 55px; text-align: right; font-weight: bold; color: var(--accent); }
+
+        .btn { border: none; padding: 8px 12px; border-radius: 6px; font-weight: bold; cursor: pointer; color: white; }
+        .btn-add { background-color: var(--btn-add); }
+        .btn-del { background-color: var(--btn-del); padding: 10px; }
+        .btn-block { width: 100%; padding: 12px; font-size: 1rem; border-radius: 8px; }
+        .btn-print-main { background-color: var(--btn-print); margin-top: 5px; }
+
+        .vertical-radio-stack, .checkbox-stack { display: flex; flex-direction: column; gap: 6px; }
+        .vertical-radio-stack label, .checkbox-stack label {
+            display: flex; align-items: center; gap: 10px; background: #f9fafb;
+            padding: 10px; border-radius: 8px; border: 1px solid var(--border); cursor: pointer; margin: 0;
+        }
+
+        .sub-fields-box {
+            background: #f8fafc; border: 1px solid #cbd5e1; border-left: 3px solid var(--btn-print);
+            padding: 12px; border-radius: 8px; margin-top: 8px;
+        }
+        .sub-fields-box h4 { margin: 0 0 10px 0; font-size: 0.85rem; color: var(--primary); }
+
+        .switch-row { display: flex; align-items: center; justify-content: space-between; }
+        .bill-item { display: flex; justify-content: space-between; font-size: 0.9rem; margin-bottom: 6px; }
+        .bill-sub { font-size: 0.8rem; color: #6b7280; margin-top: -4px; margin-bottom: 6px; }
+        
+        .total-box {
+            background: #fdf2e9; padding: 14px; border-radius: 8px; display: flex;
+            justify-content: space-between; font-weight: bold; font-size: 1.2rem; color: var(--primary);
+            border-left: 4px solid var(--accent); margin-top: 10px;
+        }
+
+        /* --- HARDWARE SYSTEM PRINT STYLES --- */
+        #print-zone { display: none; }
+
+        @media print {
+            body { background: white; color: black; font-size: 11pt; }
+            .phone-wrapper { display: none !important; }
+            #print-zone { display: block !important; width: 100%; }
+            .print-page {
+                width: 100%; page-break-after: always; box-sizing: border-box; padding: 20mm;
+                font-family: "Courier New", Courier, monospace;
+            }
+            .print-header { 
+                border-bottom: 2px solid black; 
+                padding-bottom: 10px; 
+                margin-bottom: 20px; 
+                display: flex !important;
+                justify-content: space-between !important;
+                align-items: center !important;
+            }
+            .print-title { font-size: 22pt; font-weight: bold; text-transform: uppercase; }
+            .print-logo { max-height: 80px; max-width: 200px; display: block !important; object-fit: contain; }
+            .meta-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 20px; }
+            .print-table { width: 100%; border-collapse: collapse; margin-top: 15px; }
+            .print-table th, .print-table td { border: 1px solid black; padding: 8px; text-align: left; }
+            .print-table th { background-color: #f2f2f2 !important; -webkit-print-color-adjust: exact; }
+            .print-total { text-align: right; margin-top: 20px; font-size: 16pt; font-weight: bold; }
+            .signature-space { margin-top: 50px; display: flex; justify-content: space-between; }
+            .sig-box { width: 200px; border-top: 1px dashed black; text-align: center; padding-top: 5px; font-size: 10pt; }
+            
+            .blueprint-canvas {
+                width: 150mm; height: 100mm; border: 2px dashed black; margin: 15px auto;
+                background-image: linear-gradient(to right, #e2e8f0 1px, transparent 1px), linear-gradient(to bottom, #e2e8f0 1px, transparent 1px);
+                background-size: 5mm 5mm;
+            }
+            .blueprint-title { text-align: center; font-size: 9pt; font-style: italic; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="phone-wrapper">
+    <div class="app-header">
+        <h3>Marbrier Master Pro V5</h3>
+        <div class="type-segmented-control">
+            <button class="segment-btn active" id="btn-mode-quartz" onclick="switchMaterialMode('QUARTZ')">Quartz</button>
+            <button class="segment-btn" id="btn-mode-marbre" onclick="switchMaterialMode('MARBRE')">Marbre</button>
+            <button class="segment-btn" id="btn-mode-ceramic" onclick="switchMaterialMode('CERAMIC')">Céramique</button>
+        </div>
+    </div>
+    
+    <div class="app-content">
+        
+        <div class="card" style="background: #f8fafc; border-color: #cbd5e1;">
+            <div class="card-title">Paramètres de Configuration (Barème)</div>
+            
+            <div class="form-group" id="group-marble-dropdown" style="display: none;">
+                <label>Variété de Marbre en Carrière</label>
+                <select id="sel-marble-type" onchange="applyPresetPrice('MARBRE')">
+                    <option value="180">Marbre Thala Gris (180 DT/m²)</option>
+                    <option value="240">Marbre Thala Royal (240 DT/m²)</option>
+                    <option value="420">Blanc de Carrare (420 DT/m²)</option>
+                    <option value="380">Noir Nero Marquina (380 DT/m²)</option>
+                    <option value="custom">Autre / Prix Manuel</option>
+                </select>
+            </div>
+
+            <div class="form-group" id="group-ceramic-dropdown" style="display: none;">
+                <label>Gamme d'Importation Céramique</label>
+                <select id="sel-ceramic-type" onchange="applyPresetPrice('CERAMIC')">
+                    <option value="290">Céramique Néolith Basic (290 DT/m²)</option>
+                    <option value="390">Céramique Dekton Classique (390 DT/m²)</option>
+                    <option value="550">Laminam Premium Statuario (550 DT/m²)</option>
+                    <option value="custom">Autre / Saisie Manuelle</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label id="lbl-base-rate-title">Prix d'Achat du Quartz (DT / m²)</label>
+                <input type="number" id="cfg-base-rate" value="450" oninput="calculateAll()">
+            </div>
+            
+            <div class="form-group" id="group-labor-rate" style="display: none;">
+                <label>Main d'Œuvre / Mètre Linéaire Céramique (DT)</label>
+                <input type="number" id="cfg-labor-rate" value="90" oninput="calculateAll()">
+            </div>
+            <div class="form-group" id="group-mdf-rate" style="display: none;">
+                <label>MDF Hydrofuge / Mètre Carré (DT)</label>
+                <input type="number" id="cfg-mdf-rate" value="115" oninput="calculateAll()">
+            </div>
+        </div>
+
+        <div class="card" id="card-dimensions-dynamic">
+            <div class="card-title">
+                <span id="lbl-pieces-title">1. Pièces de Surface (Plans)</span>
+                <button class="btn btn-add" onclick="addNewItemRow()">+ Pièce</button>
+            </div>
+            <div id="dimensions-container"></div>
+            <div style="font-size: 0.85rem; color: #6b7280; text-align: right; margin-top: 5px;">
+                Surface Totale: <strong id="lbl-total-surface">0.00</strong> m²
+            </div>
+        </div>
+
+        <div class="card" id="card-dimensions-ceramic" style="display: none;">
+            <div class="card-title">1. Dimensions Extérieures Céramique</div>
+            <div class="form-group">
+                <label>Longueur (cm)</label>
+                <div class="range-box">
+                    <input type="range" id="ceramic-length" min="40" max="200" value="70" step="5" oninput="calculateAll()">
+                    <span class="range-val" id="lbl-c-length">70 cm</span>
+                </div>
+            </div>
+            <div class="form-group">
+                <label>Largeur (cm)</label>
+                <div class="range-box">
+                    <input type="range" id="ceramic-width" min="30" max="100" value="45" step="5" oninput="calculateAll()">
+                    <span class="range-val" id="lbl-c-width">45 cm</span>
+                </div>
+            </div>
+            <div class="form-group">
+                <label>Hauteur / Tablier (cm)</label>
+                <div class="range-box">
+                    <input type="range" id="ceramic-height" min="10" max="50" value="15" step="5" oninput="calculateAll()">
+                    <span class="range-val" id="lbl-c-height">15 cm</span>
+                </div>
+            </div>
+        </div>
+
+        <div id="wrapper-quartz-options">
+            <div class="card">
+                <div class="switch-row">
+                    <label style="margin:0; font-weight: 600;">2. Option Coupe à 45° (Surfaces)</label>
+                    <input type="checkbox" id="chk-coupe45" onchange="calculateAll()" style="transform: scale(1.2);">
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-title">3. Option Pose / Installation</div>
+                <div class="vertical-radio-stack">
+                    <label><input type="radio" name="rad-pose" value="0" checked onchange="calculateAll()"> Sans Pose (Retrait atelier)</label>
+                    <label><input type="radio" name="rad-pose" value="250" onchange="calculateAll()"> Installation à Sfax (+250 DT)</label>
+                    <label><input type="radio" name="rad-pose" value="350" onchange="calculateAll()"> Installation Hors Sfax (+350 DT)</label>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-title">4. Configuration de la Cuve Intégrée (Quartz)</div>
+                <div class="vertical-radio-stack">
+                    <label><input type="radio" name="q-basin" value="0" checked onchange="calculateAll()"> Aucun (Bassin standard uniquement)</label>
+                    <label><input type="radio" name="q-basin" value="850" onchange="calculateAll()"> Seul Bac (+850 DT)</label>
+                    <label><input type="radio" name="q-basin" value="1200" onchange="calculateAll()"> Double Bac (+1200 DT)</label>
+                    <label><input type="radio" name="q-basin" value="1200_g" onchange="calculateAll()"> Seul Bac + Égouttoir Moulé (+1200 DT)</label>
+                    <label><input type="radio" name="q-basin" value="900" onchange="calculateAll()"> Seul Bac + Coupe à 45° (+900 DT)</label>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-title">
+                    <span>5. Jambages / Joues Latérales</span>
+                    <button class="btn btn-add" onclick="addLegRow()">+ Jambage</button>
+                </div>
+                <div id="legs-container"></div>
+            </div>
+
+            <div class="card">
+                <div class="switch-row">
+                    <label style="margin:0; font-weight: 600;">6. Renforcement Hydrofuge 1</label>
+                    <input type="checkbox" id="chk-hydro1" onchange="calculateAll()" style="transform: scale(1.2);">
+                </div>
+            </div>
+        </div>
+
+        <div id="wrapper-marbre-options" style="display: none;">
+            <div class="card">
+                <div class="card-title">2. Épaisseur de la Tranche (Bloc Naturel)</div>
+                <div class="vertical-radio-stack">
+                    <label><input type="radio" name="rad-marble-thick" value="1.0" checked onchange="calculateAll()"> Calibre Épaisseur 2 cm (Base)</label>
+                    <label><input type="radio" name="rad-marble-thick" value="1.3" onchange="calculateAll()"> Calibre Épaisseur 3 cm (+30% Masse Bloc)</label>
+                </div>
+            </div>
+        </div>
+
+        <div id="wrapper-ceramic-options" style="display: none;">
+            <div class="card">
+                <div class="card-title">Bassin Intérieur Standard & Évacuation</div>
+                <div class="form-group">
+                    <label>Dimension de la Découpe Cuve</label>
+                    <select id="ceramic-basin-select" onchange="calculateAll()">
+                        <option value="40x30">40cm × 30cm</option>
+                        <option value="50x30">50cm × 30cm</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Finition de la Bonde</label>
+                    <div class="vertical-radio-stack" style="flex-direction: row; gap: 10px;">
+                        <label style="flex: 1; justify-content: center;"><input type="radio" name="ceramic-drain" value="80" checked onchange="calculateAll()"> Normale (80 DT)</label>
+                        <label style="flex: 1; justify-content: center;"><input type="radio" name="ceramic-drain" value="100" onchange="calculateAll()"> Inox (100 DT)</label>
+                    </div>
+                </div>
+                <div class="form-group" style="margin-bottom:0;">
+                    <div class="switch-row">
+                        <label style="margin:0; font-weight: 500;">Renforcement MDF Hydrofuge</label>
+                        <input type="checkbox" id="ceramic-mdf-toggle" checked onchange="calculateAll()" style="transform: scale(1.2);">
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-title">Gestion Interne & Ajustements</div>
+            <div class="form-group">
+                <label>Notes Commande / Suivi Client</label>
+                <textarea id="txt-owner-notes" placeholder="Notes techniques..."></textarea>
+            </div>
+            <div class="form-group">
+                <label>Ajustement Prix Direct (+/- DT)</label>
+                <input type="number" id="num-adjustment" value="0" oninput="calculateAll()">
+            </div>
+        </div>
+
+        <div class="card" style="border: 2px solid var(--btn-print);">
+            <div class="card-title" style="color: var(--btn-print);">Édition Papiers d'Impression</div>
+            <div class="checkbox-stack">
+                <label><input type="checkbox" id="chk-doc-bl" onchange="togglePrintFormFields()"> Bon de Livraison</label>
+                <label><input type="checkbox" id="chk-doc-facture" onchange="togglePrintFormFields(); calculateAll();"> Facture (+19% TVA Légale)</label>
+                <label><input type="checkbox" id="chk-doc-fab" onchange="togglePrintFormFields()"> Bon de Fabrication (Atelier)</label>
+            </div>
+
+            <div id="box-bl-fields" class="sub-fields-box" style="display: none;">
+                <h4>Infos Bon de Livraison</h4>
+                <div class="form-group"><input type="text" id="bl-name" placeholder="Nom du Client"></div>
+                <div class="form-group"><input type="text" id="bl-phone" placeholder="Numéro Téléphone"></div>
+                <div class="form-group"><input type="text" id="bl-address" placeholder="Adresse Destination"></div>
+                <div class="form-group"><input type="text" id="bl-transporter" placeholder="Nom Chauffeur / Transporteur"></div>
+                <div class="form-group"><input type="text" id="bl-plate" placeholder="Matricule Véhicule"></div>
+            </div>
+
+            <div id="box-facture-fields" class="sub-fields-box" style="display: none;">
+                <h4>Infos Facture Légale</h4>
+                <div class="form-group"><input type="text" id="fact-company" placeholder="Raison Sociale / Société"></div>
+                <div class="form-group"><input type="text" id="fact-taxid" placeholder="Matricule Fiscal (MF)"></div>
+            </div>
+
+            <div id="box-fab-fields" class="sub-fields-box" style="display: none;">
+                <h4>Infos Suivi Atelier</h4>
+                <div class="form-group"><input type="text" id="fab-worker" placeholder="Artisan En Charge"></div>
+                <div class="form-group"><label>Délai d'Exécution Souhaité</label><input type="date" id="fab-date"></div>
+            </div>
+
+            <button class="btn btn-block btn-print-main" onclick="executePhysicalPrint()">Imprimer les Documents Sélectionnés</button>
+        </div>
+
+        <div class="card" style="border-top: 3px solid var(--accent);">
+            <div class="card-title">Décompte Financier Écran</div>
+            <div id="screen-breakdown-rows"></div>
+            <div class="total-box"><span>Total Net Calculé</span><span id="lbl-screen-grand-total">0.00 DT</span></div>
+        </div>
+
+    </div>
+</div>
+
+<div id="print-zone"></div>
+
+<script>
+    let currentMode = 'QUARTZ'; // Runtime Mode State Matrix Tracker: QUARTZ, MARBRE, CERAMIC
+    let primaryItems = [{ length: 70, width: 45 }];
+    let quartzLegItems = [];
+    let outputCalculations = {};
+
+    function switchMaterialMode(targetMode) {
+        currentMode = targetMode;
+        
+        document.getElementById('btn-mode-quartz').classList.toggle('active', currentMode === 'QUARTZ');
+        document.getElementById('btn-mode-marbre').classList.toggle('active', currentMode === 'MARBRE');
+        document.getElementById('btn-mode-ceramic').classList.toggle('active', currentMode === 'CERAMIC');
+
+        document.getElementById('wrapper-quartz-options').style.display = currentMode === 'QUARTZ' ? 'block' : 'none';
+        document.getElementById('wrapper-marbre-options').style.display = currentMode === 'MARBRE' ? 'block' : 'none';
+        document.getElementById('wrapper-ceramic-options').style.display = currentMode === 'CERAMIC' ? 'block' : 'none';
+        
+        document.getElementById('group-marble-dropdown').style.display = currentMode === 'MARBRE' ? 'block' : 'none';
+        document.getElementById('group-ceramic-dropdown').style.display = currentMode === 'CERAMIC' ? 'block' : 'none';
+        
+        document.getElementById('card-dimensions-dynamic').style.display = currentMode !== 'CERAMIC' ? 'block' : 'none';
+        document.getElementById('card-dimensions-ceramic').style.display = currentMode === 'CERAMIC' ? 'block' : 'none';
+
+        document.getElementById('group-labor-rate').style.display = currentMode === 'CERAMIC' ? 'block' : 'none';
+        document.getElementById('group-mdf-rate').style.display = currentMode === 'CERAMIC' ? 'block' : 'none';
+
+        if(currentMode === 'QUARTZ') {
+            document.getElementById('lbl-base-rate-title').innerText = "Prix d'Achat du Quartz (DT / m²)";
+            document.getElementById('lbl-pieces-title').innerText = "1. Pièces de Surface (Plans)";
+            document.getElementById('cfg-base-rate').value = 450;
+        } else if(currentMode === 'MARBRE') {
+            document.getElementById('lbl-base-rate-title').innerText = "Prix d'Achat du Marbre Défini (DT / m²)";
+            document.getElementById('lbl-pieces-title').innerText = "1. Dimensions des Slabs / Tranches";
+            document.getElementById('sel-marble-type').value = "180";
+            document.getElementById('cfg-base-rate').value = 180;
+        } else {
+            document.getElementById('lbl-base-rate-title').innerText = "Prix Matière Céramique (DT / m²)";
+            document.getElementById('sel-ceramic-type').value = "290";
+            document.getElementById('cfg-base-rate').value = 290;
+        }
+
+        if(currentMode !== 'CERAMIC') {
+            renderPrimaryItems();
+        } else {
+            calculateAll();
+        }
+    }
+
+    function applyPresetPrice(mode) {
+        const id = mode === 'MARBRE' ? 'sel-marble-type' : 'sel-ceramic-type';
+        const select = document.getElementById(id);
+        if(select.value !== 'custom') {
+            document.getElementById('cfg-base-rate').value = select.value;
+        }
+        calculateAll();
+    }
+
+    function renderPrimaryItems() {
+        const container = document.getElementById('dimensions-container');
+        container.innerHTML = "";
+        primaryItems.forEach((part, index) => {
+            container.innerHTML += `
+                <div class="dynamic-row">
+                    <div class="inputs">
+                        <div><label>Long (cm)</label><input type="number" value="${part.length}" oninput="updatePrimaryItem(${index}, 'length', this.value)"></div>
+                        <div><label>Larg (cm)</label><input type="number" value="${part.width}" oninput="updatePrimaryItem(${index}, 'width', this.value)"></div>
+                    </div>
+                    ${primaryItems.length > 1 ? `<button class="btn btn-del" onclick="removePrimaryItem(${index})">✕</button>` : ''}
+                </div>`;
+        });
+        calculateAll();
+    }
+
+    function renderLegItems() {
+        const container = document.getElementById('legs-container');
+        container.innerHTML = "";
+        quartzLegItems.forEach((part, index) => {
+            container.innerHTML += `
+                <div class="dynamic-row">
+                    <div class="inputs">
+                        <div><label>Long (cm)</label><input type="number" value="${part.length}" oninput="updateLegItem(${index}, 'length', this.value)"></div>
+                        <div><label>Larg (cm)</label><input type="number" value="${part.width}" oninput="updateLegItem(${index}, 'width', this.value)"></div>
+                    </div>
+                    <button class="btn btn-del" onclick="removeLegItem(${index})">✕</button>
+                </div>`;
+        });
+        calculateAll();
+    }
+
+    function addNewItemRow() { primaryItems.push({ length: 100, width: 50 }); renderPrimaryItems(); }
+    function removePrimaryItem(idx) { primaryItems.splice(idx, 1); renderPrimaryItems(); }
+    function updatePrimaryItem(idx, field, val) { primaryItems[idx][field] = parseFloat(val) || 0; calculateAll(); }
+
+    function addLegRow() { quartzLegItems.push({ length: 85, width: 60 }); renderLegItems(); }
+    function removeLegItem(idx) { quartzLegItems.splice(idx, 1); renderLegItems(); }
+    function updateLegItem(idx, field, val) { quartzLegItems[idx][field] = parseFloat(val) || 0; calculateAll(); }
+
+    function togglePrintFormFields() {
+        document.getElementById('box-bl-fields').style.display = document.getElementById('chk-doc-bl').checked ? "block" : "none";
+        document.getElementById('box-facture-fields').style.display = document.getElementById('chk-doc-facture').checked ? "block" : "none";
+        document.getElementById('box-fab-fields').style.display = document.getElementById('chk-doc-fab').checked ? "block" : "none";
+    }
+
+    function calculateAll() {
+        const rate = parseFloat(document.getElementById('cfg-base-rate').value) || 0;
+        const adjustment = parseFloat(document.getElementById('num-adjustment').value) || 0;
+        const applyTax = document.getElementById('chk-doc-facture').checked;
+
+        let linesHTML = '';
+        let subtotalBaseline = 0;
+        let printSurfaceInfo = "";
+        let dimensionsStringList = ""; // Stockage propre pour affichage BL descriptif
+
+        if (currentMode !== 'CERAMIC') {
+            let totalSurfaceAreaM2 = 0;
+            let cumulativeLengthM = 0;
+            let tempArray = [];
+
+            primaryItems.forEach((item, index) => {
+                let lM = item.length / 100;
+                let wM = item.width / 100;
+                totalSurfaceAreaM2 += (lM * wM);
+                cumulativeLengthM += lM;
+                tempArray.push(`Plan ${index + 1}: ${item.length}×${item.width} cm`);
+            });
+
+            document.getElementById('lbl-total-surface').innerText = totalSurfaceAreaM2.toFixed(2);
+            printSurfaceInfo = totalSurfaceAreaM2.toFixed(2) + " m²";
+            dimensionsStringList = tempArray.join(', ');
+
+            let baseMaterialCost = totalSurfaceAreaM2 * rate;
+            subtotalBaseline = baseMaterialCost;
+
+            linesHTML += `<div class="bill-item"><span>Matériau Principal (${printSurfaceInfo})</span><strong>${baseMaterialCost.toFixed(2)} DT</strong></div>`;
+
+            if (currentMode === 'QUARTZ') {
+                const useCoupe45 = document.getElementById('chk-coupe45').checked;
+                const poseCost = parseInt(document.querySelector('input[name="rad-pose"]:checked').value) || 0;
+                const useHydro1 = document.getElementById('chk-hydro1').checked;
+                const qBasinRadio = document.querySelector('input[name="q-basin"]:checked');
+                let basinCost = qBasinRadio ? (qBasinRadio.value === "1200_g" ? 1200 : parseInt(qBasinRadio.value)) : 0;
+
+                let coupe45Cost = useCoupe45 ? cumulativeLengthM * 20 : 0;
+                if(coupe45Cost > 0) linesHTML += `<div class="bill-item"><span>Option Coupe à 45°</span><strong>${coupe45Cost.toFixed(2)} DT</strong></div>`;
+                if(poseCost > 0) linesHTML += `<div class="bill-item"><span>Frais de Pose / Chantier</span><strong>${poseCost.toFixed(2)} DT</strong></div>`;
+                if(basinCost > 0) linesHTML += `<div class="bill-item"><span>Usinage Cuve Intégrée</span><strong>${basinCost.toFixed(2)} DT</strong></div>`;
+
+                let legsMaterialCost = 0;
+                let legsForcedCutCost = 0;
+                quartzLegItems.forEach((leg, idx) => {
+                    legsMaterialCost += (leg.length / 100) * (leg.width / 100) * rate;
+                    legsForcedCutCost += ((leg.length / 100) + (leg.width / 100)) * 20;
+                });
+
+                if(quartzLegItems.length > 0) {
+                    linesHTML += `<div class="bill-item"><span>Composant Jambages (${quartzLegItems.length} pces)</span><strong>${legsMaterialCost.toFixed(2)} DT</strong></div>`;
+                    linesHTML += `<div class="bill-item"><span>Usinage Angles Jambages</span><strong>${legsForcedCutCost.toFixed(2)} DT</strong></div>`;
+                }
+
+                let hydroCost = useHydro1 ? (cumulativeLengthM * 2) * 5 : 0;
+                if(hydroCost > 0) linesHTML += `<div class="bill-item"><span>Renforcement Hydrofuge 1</span><strong>${hydroCost.toFixed(2)} DT</strong></div>`;
+
+                subtotalBaseline += coupe45Cost + poseCost + basinCost + legsMaterialCost + legsForcedCutCost + hydroCost;
+
+            } else if (currentMode === 'MARBRE') {
+                const thickMultiplier = parseFloat(document.querySelector('input[name="rad-marble-thick"]:checked').value);
+                let thicknessSurcharge = (baseMaterialCost * thickMultiplier) - baseMaterialCost;
+                if(thicknessSurcharge > 0) {
+                    linesHTML += `<div class="bill-item"><span>Majoration Masse Épaisseur 3cm</span><strong>+${thicknessSurcharge.toFixed(2)} DT</strong></div>`;
+                }
+                subtotalBaseline += thicknessSurcharge;
+            }
+
+        } else {
+            const laborRate = parseFloat(document.getElementById('cfg-labor-rate').value) || 0;
+            const mdfRate = parseFloat(document.getElementById('cfg-mdf-rate').value) || 0;
+
+            const L = parseInt(document.getElementById('ceramic-length').value);
+            const W = parseInt(document.getElementById('ceramic-width').value);
+            const H = parseInt(document.getElementById('ceramic-height').value);
+            const basinType = document.getElementById('ceramic-basin-select').value;
+            const drainCost = parseInt(document.querySelector('input[name="ceramic-drain"]:checked').value) || 0;
+            const hasMdf = document.getElementById('ceramic-mdf-toggle').checked;
+
+            document.getElementById('lbl-c-length').innerText = L + " cm";
+            document.getElementById('lbl-c-width').innerText = W + " cm";
+            document.getElementById('lbl-c-height').innerText = H + " cm";
+
+            let surfaceM2 = (L / 100) * (W / 100);
+            let materialCost = surfaceM2 * rate;
+            printSurfaceInfo = surfaceM2.toFixed(2) + " m²";
+            dimensionsStringList = `Plan Céramique: ${L}×${W} cm (Tablier: ${H} cm)`;
+
+            linesHTML += `<div class="bill-item"><span>Achat Tranche Céramique (${printSurfaceInfo})</span><strong>${materialCost.toFixed(2)} DT</strong></div>`;
+
+            let outerLinearMeters = (L / 100) + ((W / 100) * 2) + ((H / 100) * 2);
+            let outerLaborCost = outerLinearMeters * laborRate;
+            linesHTML += `<div class="bill-item"><span>Mètres Linéaires Structure</span><span>${outerLinearMeters.toFixed(2)} m</span></div>`;
+            linesHTML += `<div class="bill-item bill-sub"><span>Main d'œuvre structure</span><strong>${outerLaborCost.toFixed(2)} DT</strong></div>`;
+
+            const basinLinearMeters = (basinType === "50x30") ? 1.6 : 1.4;
+            const basinLaborCost = basinLinearMeters * laborRate;
+            linesHTML += `<div class="bill-item"><span>Mètres Linéaires Bassin</span><span>${basinLinearMeters.toFixed(2)} m</span></div>`;
+            linesHTML += `<div class="bill-item bill-sub"><span>Main d'œuvre découpe cuve</span><strong>${basinLaborCost.toFixed(2)} DT</strong></div>`;
+
+            let mdfCost = 0;
+            if (hasMdf) {
+                const adjLength = (L - 2) / 100;
+                const adjWidthBottom = (W - 3) / 100;
+                const adjWidthSides = (W - 4) / 100;
+
+                const bottomPanel = adjLength * adjWidthBottom;
+                const longWall = adjLength * 0.11;
+                const shortWall = adjWidthSides * 0.11;
+
+                let totalMdfArea = bottomPanel + longWall + shortWall;
+                mdfCost = totalMdfArea * mdfRate;
+
+                linesHTML += `<div class="bill-item"><span>Structure Support MDF</span><span>${totalMdfArea.toFixed(4)} m²</span></div>`;
+                linesHTML += `<div class="bill-item bill-sub"><span>MDF Hydrofuge (Fourniture/Pose)</span><strong>${mdfCost.toFixed(2)} DT</strong></div>`;
+            }
+
+            linesHTML += `<div class="bill-item"><span>Fourniture Bonde</span><strong>${drainCost.toFixed(2)} DT</strong></div>`;
+
+            subtotalBaseline = materialCost + outerLaborCost + basinLaborCost + mdfCost + drainCost;
+        }
+
+        subtotalBaseline += adjustment;
+        if(adjustment !== 0) {
+            linesHTML += `<div class="bill-item"><span>Ajustement Manuel</span><strong>${adjustment.toFixed(2)} DT</strong></div>`;
+        }
+
+        let taxSurcharge = applyTax ? subtotalBaseline * 0.19 : 0;
+        if(applyTax) {
+            linesHTML += `<div class="bill-item" style="color: var(--accent); font-weight: 500;"><span>Taxe d'État (TVA +19%)</span><strong>${taxSurcharge.toFixed(2)} DT</strong></div>`;
+        }
+
+        let finalGrandTotal = subtotalBaseline + taxSurcharge;
+
+        document.getElementById('screen-breakdown-rows').innerHTML = linesHTML;
+        document.getElementById('lbl-screen-grand-total').innerText = Math.max(0, finalGrandTotal).toFixed(2) + " DT";
+
+        outputCalculations = {
+            printSurfaceInfo, 
+            dimensionsStringList,
+            subtotalBaseline, 
+            taxSurcharge, 
+            finalGrandTotal
+        };
+    }
+
+    function executePhysicalPrint() {
+        const zone = document.getElementById('print-zone');
+        zone.innerHTML = '';
+
+        const doBl = document.getElementById('chk-doc-bl').checked;
+        const doFacture = document.getElementById('chk-doc-facture').checked;
+        const doFab = document.getElementById('chk-doc-fab').checked;
+
+        if(!doBl && !doFacture && !doFab) {
+            alert("Veuillez sélectionner au moins un document à imprimer.");
+            return;
+        }
+
+        const today = new Date().toLocaleDateString('fr-FR');
+        const internalNotes = document.getElementById('txt-owner-notes').value || 'Aucune observation.';
+        
+        // CORNER HEADER LOGO HTML (S'attend à un fichier nommé marbrerie_logo.jpg dans le même dossier)
+        const logoHTML = `<img src="chemin_vers_votre_logo.jpg" alt="Logo Marbrerie" class="print-logo">`;
+
+        if(doBl) {
+            zone.innerHTML += `
+                <div class="print-page">
+                    <div class="print-header">
+                        <div class="print-title">Bon de Livraison</div>
+                        ${logoHTML}
+                    </div>
+                    <div style="text-align: right; margin-bottom: 15px; font-size: 10pt;">Date: ${today}</div>
+                    <div class="meta-grid">
+                        <div><strong>LIVRÉ À:</strong><br>Nom: ${document.getElementById('bl-name').value || 'N/A'}<br>Tél: ${document.getElementById('bl-phone').value || 'N/A'}<br>Adresse: ${document.getElementById('bl-address').value || 'N/A'}</div>
+                        <div><strong>LOGISTIQUE CHAUFFEUR:</strong><br>Transporteur: ${document.getElementById('bl-transporter').value || 'N/A'}<br>Immatriculation: ${document.getElementById('bl-plate').value || 'N/A'}</div>
+                    </div>
+                    <table class="print-table">
+                        <thead>
+                            <tr><th>Désignation Logistique</th><th>Qté</th><th>État</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>Fourniture & Façonnage Professionnel (${currentMode}) - [ ${outputCalculations.dimensionsStringList} ]</td>
+                                <td>1</td>
+                                <td>Opérationnel</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                    <p style="margin-top:20px;"><strong>Notes de Route:</strong> ${internalNotes}</p>
+                    <div class="signature-space"><div class="sig-box">Visa Chauffeur Régie</div><div class="sig-box">Cachet et Signature Client</div></div>
+                </div>`;
+        }
+
+        if(doFacture) {
+            zone.innerHTML += `
+                <div class="print-page">
+                    <div class="print-header">
+                        <div class="print-title">Facture Commerciale</div>
+                        ${logoHTML}
+                    </div>
+                    <div style="text-align: right; margin-bottom: 15px; font-size: 10pt;">Date: ${today}</div>
+                    <div class="meta-grid">
+                        <div><strong>ÉMETTEUR:</strong><br>Société Marbrerie Moderne Générale<br>Sfax, Tunisie</div>
+                        <div><strong>CLIENT FACTURÉ:</strong><br>Raison Sociale: ${document.getElementById('fact-company').value || 'N/A'}<br>Matricule Fiscal: ${document.getElementById('fact-taxid').value || 'N/A'}</div>
+                    </div>
+                    <table class="print-table">
+                        <thead>
+                            <tr><th>Prestation Clé en Main</th><th>Qté</th><th>Régime</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>Fourniture & Façonnage Professionnel (${currentMode}) - ${outputCalculations.printSurfaceInfo}</td>
+                                <td>1</td>
+                                <td>Opérationnel</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                    <div class="print-total">
+                        <div>Total Net HT: ${outputCalculations.subtotalBaseline.toFixed(2)} DT</div>
+                        <div style="font-size:11pt; font-weight:normal; color:#444;">TVA Réglementaire (19%): ${outputCalculations.taxSurcharge.toFixed(2)} DT</div>
+                        <div style="margin-top:5px; border-top:1px solid #000; padding-top:5px;">Montant Total Global TTC: ${outputCalculations.finalGrandTotal.toFixed(2)} DT</div>
+                    </div>
+                </div>`;
+        }
+
+        if(doFab) {
+            zone.innerHTML += `
+                <div class="print-page">
+                    <div class="print-header">
+                        <div class="print-title">Fiche d'Atelier & Découpe</div>
+                        ${logoHTML}
+                    </div>
+                    <div style="text-align: right; margin-bottom: 5px; font-size: 10pt;">Date: ${today}</div>
+                    <div class="blueprint-title">Espace d'annotation pour croquis de calepinage manuel (Réservé 15cm x 10cm)</div>
+                    <div class="blueprint-canvas"></div>
+                    <div class="meta-grid">
+                        <div><strong>Artisan Affecté:</strong> ${document.getElementById('fab-worker').value || 'Non Affecté'}</div>
+                        <div><strong>Délai de Livraison Machine:</strong> ${document.getElementById('fab-date').value || 'Non défini'}</div>
+                    </div>
+                    <table class="print-table">
+                        <thead>
+                            <tr><th>Spécifications de Débitage</th><th>Contrôle Tracé</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>Fourniture & Façonnage Professionnel (${currentMode}) - ${outputCalculations.printSurfaceInfo}</td>
+                                <td>1</td>
+                            </tr>
+                            <tr><td>Vérification Exclusion Micro-Fissures Chocs</td><td>[  ] OK</td></tr>
+                            <tr><td>Mesure d'Équerre des Rectitudes d'Angles</td><td>[  ] OK</td></tr>
+                        </tbody>
+                    </table>
+                    <p style="margin-top:20px;"><strong>Instructions de Coupe:</strong> ${internalNotes}</p>
+                </div>`;
+        }
+
+        // Temporisation de sécurité pour s'assurer que le DOM d'impression s'injecte correctement avant l'appel système
+        setTimeout(() => {
+            window.print();
+        }, 300);
+    }
+
+    renderPrimaryItems();
+</script>
+
+</body>
+</html>
